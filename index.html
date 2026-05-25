@@ -1,0 +1,1159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Logistics XML Generator</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=DM+Sans:wght@300;400;500;600&display=swap');
+
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #22263a;
+    --border: #2e3350;
+    --accent: #4f8ef7;
+    --accent2: #38d9a9;
+    --accent3: #f7b731;
+    --danger: #f05454;
+    --text: #e4e8f0;
+    --muted: #7a83a6;
+    --radius: 8px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    min-height: 100vh;
+  }
+
+  header {
+    background: linear-gradient(135deg, #1a1d27 0%, #0f1117 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 28px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  header .logo {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--accent);
+    letter-spacing: -0.5px;
+  }
+  header .subtitle { color: var(--muted); font-size: 12px; margin-left: auto; }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+    min-height: calc(100vh - 57px);
+  }
+
+  .form-pane {
+    padding: 24px;
+    overflow-y: auto;
+    border-right: 1px solid var(--border);
+    max-height: calc(100vh - 57px);
+  }
+
+  .preview-pane {
+    padding: 24px;
+    overflow-y: auto;
+    max-height: calc(100vh - 57px);
+    background: #0b0d14;
+  }
+
+  /* Section Cards */
+  .section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 14px;
+    overflow: hidden;
+  }
+  .section-header {
+    background: var(--surface2);
+    padding: 10px 14px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .section-header .toggle { margin-left: auto; color: var(--muted); transition: transform 0.2s; }
+  .section-header.collapsed .toggle { transform: rotate(-90deg); }
+  .section-body { padding: 14px; display: grid; gap: 10px; }
+  .section-body.hidden { display: none; }
+
+  /* Form Elements */
+  label { font-size: 11px; color: var(--muted); font-weight: 500; display: block; margin-bottom: 4px; letter-spacing: 0.3px; }
+  input[type=text], input[type=date], input[type=time], select, textarea {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    color: var(--text);
+    padding: 7px 10px;
+    font-size: 13px;
+    font-family: 'DM Sans', sans-serif;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  textarea { font-family: 'JetBrains Mono', monospace; font-size: 12px; resize: vertical; }
+
+  .field { display: grid; gap: 4px; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+
+  /* Radio Group */
+  .radio-group { display: flex; gap: 12px; flex-wrap: wrap; }
+  .radio-label {
+    display: flex; align-items: center; gap: 6px;
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 5px; padding: 6px 12px; cursor: pointer;
+    font-size: 13px; transition: all 0.15s;
+  }
+  .radio-label:has(input:checked) { border-color: var(--accent); background: rgba(79,142,247,0.08); color: var(--accent); }
+  .radio-label input { accent-color: var(--accent); }
+
+  /* Badge for defaults */
+  .badge-default {
+    font-size: 9px; background: rgba(56,217,169,0.12); color: var(--accent2);
+    border: 1px solid rgba(56,217,169,0.3); border-radius: 3px;
+    padding: 1px 5px; font-weight: 600; letter-spacing: 0.3px; vertical-align: middle; margin-left: 4px;
+  }
+
+  /* Add/Remove buttons */
+  .btn-add {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(79,142,247,0.1); border: 1px dashed var(--accent);
+    color: var(--accent); border-radius: 5px; padding: 6px 12px;
+    cursor: pointer; font-size: 12px; font-weight: 500; transition: all 0.15s;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .btn-add:hover { background: rgba(79,142,247,0.2); }
+  .btn-remove {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: rgba(240,84,84,0.1); border: 1px solid rgba(240,84,84,0.3);
+    color: var(--danger); border-radius: 5px; padding: 4px 8px;
+    cursor: pointer; font-size: 11px; font-weight: 500; margin-top: 6px;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .btn-remove:hover { background: rgba(240,84,84,0.2); }
+
+  /* Sub-cards for repeatable items */
+  .sub-card {
+    background: rgba(15,17,23,0.6); border: 1px solid var(--border);
+    border-radius: 6px; padding: 12px; display: grid; gap: 10px;
+    position: relative;
+  }
+  .sub-card-header {
+    font-size: 11px; font-weight: 600; color: var(--accent3);
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 2px;
+  }
+
+  /* Generate button */
+  .btn-generate {
+    width: 100%; padding: 12px;
+    background: linear-gradient(135deg, var(--accent), #3a7bd5);
+    border: none; border-radius: var(--radius);
+    color: #fff; font-size: 14px; font-weight: 600;
+    cursor: pointer; font-family: 'DM Sans', sans-serif;
+    transition: opacity 0.15s; letter-spacing: 0.3px;
+    margin-top: 4px;
+  }
+  .btn-generate:hover { opacity: 0.9; }
+
+  .btn-copy {
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); border-radius: 5px; padding: 6px 12px;
+    cursor: pointer; font-size: 12px; font-family: 'DM Sans', sans-serif;
+    transition: all 0.15s;
+  }
+  .btn-copy:hover { border-color: var(--accent2); color: var(--accent2); }
+
+  .btn-download {
+    background: rgba(56,217,169,0.1); border: 1px solid var(--accent2);
+    color: var(--accent2); border-radius: 5px; padding: 6px 12px;
+    cursor: pointer; font-size: 12px; font-family: 'DM Sans', sans-serif;
+    transition: all 0.15s;
+  }
+  .btn-download:hover { background: rgba(56,217,169,0.2); }
+
+  /* Preview */
+  .preview-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .preview-title { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; }
+  .preview-actions { display: flex; gap: 8px; }
+
+  #xml-output {
+    background: #0b0d14;
+    color: #a8d5a2;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11.5px;
+    line-height: 1.7;
+    white-space: pre;
+    overflow-x: auto;
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    min-height: 300px;
+  }
+
+  /* XML Syntax Highlight */
+  .xml-tag { color: #569cd6; }
+  .xml-attr { color: #9cdcfe; }
+  .xml-value { color: #ce9178; }
+  .xml-text { color: #d4d4d4; }
+
+  /* LadingDetail rows */
+  .lading-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .lading-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+  .note { font-size: 11px; color: var(--muted); font-style: italic; margin-top: 2px; }
+
+  .divider { border: none; border-top: 1px solid var(--border); margin: 4px 0; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">&lt;XML/&gt;</div>
+  <span style="color:var(--muted);font-size:13px;">Logistics Service Response Generator</span>
+  <div class="subtitle">Southern Wine &amp; Spirits • Ryder Integration</div>
+</header>
+
+<div class="layout">
+<!-- ===================== FORM PANE ===================== -->
+<div class="form-pane">
+
+  <!-- System Type -->
+  <div class="section">
+    <div class="section-header" onclick="toggleSection(this)">
+      🖥️ System Type <span class="toggle">▾</span>
+    </div>
+    <div class="section-body">
+      <div class="field">
+        <label>System Version</label>
+        <div class="radio-group">
+          <label class="radio-label"><input type="radio" name="sysType" value="S4" checked onchange="updatePreview()"> S4 (SAP)</label>
+          <label class="radio-label"><input type="radio" name="sysType" value="ECC" onchange="updatePreview()"> ECC</label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <div class="section">
+    <div class="section-header" onclick="toggleSection(this)">
+      📋 Header Information <span class="toggle">▾</span>
+    </div>
+    <div class="section-body">
+      <div class="field">
+        <label>Trading Partner <span class="badge-default">DEFAULT: RYDER</span></label>
+        <input type="text" id="tradingPartner" value="RYDER" onchange="updatePreview()">
+      </div>
+      <div class="field">
+        <label>Reference ID <span style="color:var(--danger)">*</span></label>
+        <input type="text" id="referenceID" placeholder="e.g. 95977021" onchange="updatePreview()">
+      </div>
+      <div class="field">
+        <label>Transaction Set Purpose Code</label>
+        <div class="radio-group">
+          <label class="radio-label"><input type="radio" name="txPurpose" value="00" checked onchange="updatePreview()"> 00 – Created</label>
+          <label class="radio-label"><input type="radio" name="txPurpose" value="04" onchange="updatePreview()"> 04 – Changed</label>
+          <label class="radio-label"><input type="radio" name="txPurpose" value="01" onchange="updatePreview()"> 01 – Canceled</label>
+        </div>
+      </div>
+      <div class="field">
+        <label>Shipment Method of Payment</label>
+        <div class="radio-group">
+          <label class="radio-label"><input type="radio" name="shipMethod" value="CC" checked onchange="updatePreview()"> CC</label>
+          <label class="radio-label"><input type="radio" name="shipMethod" value="PP" onchange="updatePreview()"> PP</label>
+          <label class="radio-label"><input type="radio" name="shipMethod" value="TR" onchange="updatePreview()"> TR</label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Business Instructions: MB -->
+  <div class="section">
+    <div class="section-header" onclick="toggleSection(this)">
+      🔖 Business Instructions – MB (Auto Reference) <span class="toggle">▾</span>
+    </div>
+    <div class="section-body">
+      <div class="note">ReferenceID (MB) = Reference ID + "-1" (auto-populated from header)</div>
+      <div class="field">
+        <label>MB Reference ID (Preview)</label>
+        <input type="text" id="mbRefPreview" readonly style="color:var(--muted);" placeholder="Auto: ReferenceID-1">
+      </div>
+    </div>
+  </div>
+
+  <!-- PO Segments + Leg Type -->
+  <div class="section">
+    <div class="section-header" onclick="toggleSection(this)">
+      📦 Purchase Orders (PO) <span class="toggle">▾</span>
+    </div>
+    <div class="section-body" id="po-container">
+      <!-- POs injected here -->
+    </div>
+  </div>
+
+  <!-- Port of Entry -->
+  <div class="section">
+    <div class="section-header" onclick="toggleSection(this)">
+      🛂 Port of Entry <span class="toggle">▾</span>
+    </div>
+    <div class="section-body">
+      <div class="field">
+        <label>Port of Entry (PE) <span class="badge-default">DEFAULT: 9999</span></label>
+        <input type="text" id="portOfEntry" value="9999" placeholder="9999" onchange="updatePreview()">
+      </div>
+    </div>
+  </div>
+
+  <!-- Service Level -->
+  <div class="section">
+    <div class="section-header" onclick="toggleSection(this)">
+      🔄 Service Level & Indicators <span class="toggle">▾</span>
+    </div>
+    <div class="section-body">
+      <div class="field">
+        <label>Service Level (CSRVLVL)</label>
+        <select id="srvLevel" onchange="updatePreview()">
+          <option value="DTD">DTD – Door To Door</option>
+          <option value="DTC">DTC – Door to Console</option>
+          <option value="CTD">CTD – Console to Door</option>
+          <option value="PTD">PTD – Port to Door</option>
+          <option value="DTP">DTP – Door to Port</option>
+          <option value="CTC">CTC – Console to Console</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Spot Bid Indicator (SP)</label>
+        <div class="radio-group">
+          <label class="radio-label"><input type="radio" name="spotBid" value="Y" checked onchange="updatePreview()"> Yes (Y)</label>
+          <label class="radio-label"><input type="radio" name="spotBid" value="N" onchange="updatePreview()"> No (N)</label>
+        </div>
+      </div>
+      <div class="field">
+        <label>Distance (TD)</label>
+        <input type="text" id="distance" placeholder="e.g. 4501.0" onchange="updatePreview()">
+      </div>
+      <div class="field">
+        <label>Container (RYE)</label>
+        <input type="text" id="container" placeholder="e.g. CN40 or DV53" onchange="updatePreview()">
+      </div>
+      <div class="field">
+        <label>Trailer Number (TN)</label>
+        <input type="text" id="trailerNumber" placeholder="e.g. 15120000" onchange="updatePreview()">
+      </div>
+    </div>
+  </div>
+
+  <!-- Ship Date -->
+  <div class="section">
+    <div class="section-header" onclick="toggleSection(this)">
+      📅 Ship Date <span class="toggle">▾</span>
+    </div>
+    <div class="section-body">
+      <div class="field">
+        <label>Shipped on This Date <span class="badge-default">DEFAULT: Today</span></label>
+        <input type="date" id="shipDate" onchange="updatePreview()">
+      </div>
+    </div>
+  </div>
+
+  <!-- Interline -->
+  <div class="section">
+    <div class="section-header" onclick="toggleSection(this)">
+      🔗 Interline Information <span class="toggle">▾</span>
+    </div>
+    <div class="section-body">
+      <div style="font-size:11px;color:var(--accent3);font-weight:600;margin-bottom:4px;">Primary Interline</div>
+      <div class="row3">
+        <div class="field">
+          <label>SCAC</label>
+          <input type="text" id="scac" placeholder="e.g. FLLI" onchange="updatePreview()">
+        </div>
+        <div class="field">
+          <label>Routing Seq Code</label>
+          <input type="text" id="routingSeqCode" placeholder="e.g. Z" onchange="updatePreview()">
+        </div>
+        <div class="field">
+          <label>Trans Type Code</label>
+          <input type="text" id="transTypeCode" placeholder="e.g. S" onchange="updatePreview()">
+        </div>
+      </div>
+      <hr class="divider">
+      <div style="font-size:11px;color:var(--accent3);font-weight:600;margin-bottom:4px;">Underlying SCAC <span style="color:var(--muted);font-weight:400">(optional — only generated if SCAC entered)</span></div>
+      <div class="note">Routing Seq Code defaults to "U" · CityName defaults to "UNDERLYING SCAC" · TransTypeCode defaults to "I"</div>
+      <div class="field" style="margin-top:6px;">
+        <label>Underlying SCAC</label>
+        <input type="text" id="underlyingScac" placeholder="e.g. CSNY" onchange="updatePreview()">
+      </div>
+    </div>
+  </div>
+
+  <!-- Cost Summary -->
+  <div class="section">
+    <div class="section-header" onclick="toggleSection(this)">
+      💰 Line Item Cost Summary <span class="toggle">▾</span>
+    </div>
+    <div class="section-body">
+      <div class="row3">
+        <div class="field">
+          <label>Freight Cost (400)</label>
+          <input type="text" id="cost400" placeholder="e.g. 1520.0" onchange="updatePreview()">
+        </div>
+        <div class="field">
+          <label>Fuel Cost (405)</label>
+          <input type="text" id="cost405" placeholder="e.g. 250.0" onchange="updatePreview()">
+        </div>
+        <div class="field">
+          <label>Handling Cost (SOC)</label>
+          <input type="text" id="costSOC" placeholder="e.g. 0.0" onchange="updatePreview()">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Equipment -->
+  <div class="section">
+    <div class="section-header" onclick="toggleSection(this)">
+      🏗️ Equipment Details <span class="toggle">▾</span>
+    </div>
+    <div class="section-body">
+      <div class="row3">
+        <div class="field">
+          <label>Equipment Number</label>
+          <input type="text" id="equipNumber" placeholder="e.g. 40" onchange="updatePreview()">
+        </div>
+        <div class="field">
+          <label>Equipment Type</label>
+          <input type="text" id="equipType" placeholder="e.g. DRY" onchange="updatePreview()">
+        </div>
+        <div class="field">
+          <label>Equipment Length</label>
+          <input type="text" id="equipLength" placeholder="e.g. 40" onchange="updatePreview()">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Load Stops (SF) -->
+  <div class="section">
+    <div class="section-header" onclick="toggleSection(this)">
+      📍 Load Stops (Pickup / SF Address) <span class="toggle">▾</span>
+    </div>
+    <div class="section-body" id="load-container">
+      <!-- Loads injected -->
+    </div>
+  </div>
+
+  <!-- Unload Stops -->
+  <div class="section">
+    <div class="section-header" onclick="toggleSection(this)">
+      📍 Unload Stops (Delivery / ST Address) <span class="toggle">▾</span>
+    </div>
+    <div class="section-body" id="unload-section">
+      <div id="unload-container">
+        <!-- Unload cards injected here -->
+      </div>
+    </div>
+  </div>
+
+  <button class="btn-generate" onclick="updatePreview()">⚙️ Generate XML</button>
+
+</div>
+<!-- ===================== PREVIEW PANE ===================== -->
+<div class="preview-pane">
+  <div class="preview-header">
+    <div class="preview-title">📄 XML Preview</div>
+    <div class="preview-actions">
+      <button class="btn-copy" onclick="copyXML()">⎘ Copy</button>
+      <button class="btn-download" onclick="downloadXML()">↓ Download</button>
+    </div>
+  </div>
+  <div id="xml-output"><!-- XML will appear here --></div>
+</div>
+</div>
+
+<script>
+// ─── Utilities ───────────────────────────────────────────────────────────────
+const $ = id => document.getElementById(id);
+const val = id => ($(id) ? $(id).value.trim() : '');
+const radioVal = name => { const el = document.querySelector(`input[name="${name}"]:checked`); return el ? el.value : ''; };
+
+function today() {
+  return new Date().toISOString().slice(0,10);
+}
+function dateToXML(d) {
+  return d ? d.replace(/-/g,'') : '';
+}
+function timeToXML(t) {
+  // expects HH:MM, returns HHMMSS00 (8-digit format)
+  if (!t) return '00000000';
+  const [h,m] = t.split(':');
+  return (h||'00').padStart(2,'0') + (m||'00').padStart(2,'0') + '0000';
+}
+function addMinutes(timeStr, mins) {
+  // Add minutes to HH:MM string
+  if (!timeStr) return '';
+  let [h,m] = timeStr.split(':').map(Number);
+  m += mins;
+  h += Math.floor(m/60);
+  m = m % 60;
+  h = h % 24;
+  return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;
+}
+function addHours(timeStr, hrs) {
+  return addMinutes(timeStr, hrs*60);
+}
+
+function esc(s) {
+  return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function toggleSection(header) {
+  header.classList.toggle('collapsed');
+  header.nextElementSibling.classList.toggle('hidden');
+}
+
+// ─── PO Management ───────────────────────────────────────────────────────────
+let poCount = 1;
+
+function createPOCard(idx) {
+  const div = document.createElement('div');
+  div.className = 'sub-card';
+  div.id = `po-${idx}`;
+  div.innerHTML = `
+    <div class="sub-card-header">
+      PO #${idx}
+      ${idx > 1 ? `<button class="btn-remove" onclick="removePO(${idx})">✕ Remove</button>` : ''}
+    </div>
+    <div class="field">
+      <label>PO Number</label>
+      <input type="text" id="po-num-${idx}" placeholder="e.g. 1064229" oninput="updatePreview()">
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label>Ship Date</label>
+        <input type="date" id="po-shipdate-${idx}" oninput="updatePreview()">
+      </div>
+      <div class="field">
+        <label>Delivery Date</label>
+        <input type="date" id="po-deldate-${idx}" oninput="updatePreview()">
+      </div>
+    </div>
+  `;
+  return div;
+}
+
+function addPO() {
+  poCount++;
+  const c = $('po-container');
+  c.appendChild(createPOCard(poCount));
+  updatePreview();
+}
+
+function removePO(idx) {
+  const el = $(`po-${idx}`);
+  if (el) el.remove();
+  updatePreview();
+}
+
+// ─── Load Management ─────────────────────────────────────────────────────────
+let loadCount = 1;
+
+function createLoadCard(idx) {
+  const div = document.createElement('div');
+  div.className = 'sub-card';
+  div.id = `load-${idx}`;
+  div.innerHTML = `
+    <div class="sub-card-header">
+      Load #${idx}
+      ${idx > 1 ? `<button class="btn-remove" onclick="removeLoad(${idx})">✕ Remove</button>` : ''}
+    </div>
+    <div class="note">Enter Pickup Date & time. Other times auto-calculated (arrival=base, dep=+1h, accrual start/end=+2h/+3h)</div>
+    <div class="row2">
+      <div class="field">
+        <label>Scheduled Pick-up Date</label>
+        <input type="date" id="load-pkdate-${idx}" oninput="updatePreview()">
+      </div>
+      <div class="field">
+        <label>Pickup Appointment Scheduled Time (HH:MM)</label>
+        <input type="text" id="load-pktime-${idx}" placeholder="18:00" maxlength="5" oninput="updatePreview()">
+      </div>
+    </div>
+    <hr class="divider">
+    <div style="font-size:11px;color:var(--accent3);font-weight:600;margin-bottom:6px;">📦 Ship-From Address (SF)</div>
+    <div class="row2">
+      <div class="field"><label>Supplier Name</label><input type="text" id="load-sfname-${idx}" placeholder="Supplier Name" oninput="updatePreview()"></div>
+      <div class="field"><label>Address Line 1</label><input type="text" id="load-sfaddr-${idx}" placeholder="Street address" oninput="updatePreview()"></div>
+    </div>
+    <div class="row3">
+      <div class="field"><label>City</label><input type="text" id="load-sfcity-${idx}" oninput="updatePreview()"></div>
+      <div class="field"><label>State</label><input type="text" id="load-sfstate-${idx}" maxlength="10" oninput="updatePreview()"></div>
+      <div class="field"><label>ZIP</label><input type="text" id="load-sfzip-${idx}" oninput="updatePreview()"></div>
+    </div>
+    <div class="row2">
+      <div class="field"><label>Country</label><input type="text" id="load-sfcountry-${idx}" value="USA" oninput="updatePreview()"></div>
+      <div class="field">
+        <label>Location ID Type</label>
+        <select id="load-sfidtype-${idx}" oninput="updatePreview()">
+          <option value="GS">GS – Warehouse</option>
+          <option value="HUB">HUB – Port</option>
+          <option value="PL">PL – Plant</option>
+        </select>
+      </div>
+    </div>
+    <div class="field"><label>Location ID Value</label><input type="text" id="load-sfidval-${idx}" placeholder="e.g. 4461 or 701522" oninput="updatePreview()"></div>
+    <hr class="divider">
+    <div style="font-size:11px;color:var(--accent3);font-weight:600;margin-bottom:6px;">📋 Lading Details</div>
+    <div id="lading-sf-container-${idx}"></div>
+    <button class="btn-add" onclick="addLading('sf',${idx})">+ Add Line Item</button>
+  `;
+  return div;
+}
+
+function addLoad() {
+  loadCount++;
+  const c = $('load-container');
+  c.appendChild(createLoadCard(loadCount));
+  initLading('sf', loadCount);
+  updatePreview();
+}
+
+function removeLoad(idx) {
+  const el = $(`load-${idx}`);
+  if (el) el.remove();
+  updatePreview();
+}
+
+// ─── Unload Section (multi-stop) ─────────────────────────────────────────────
+let unloadCount = 1;
+
+function createUnloadCard(idx) {
+  const div = document.createElement('div');
+  div.className = 'sub-card';
+  div.id = `unload-${idx}`;
+  div.innerHTML = `
+    <div class="sub-card-header">
+      Unload Stop #${idx}
+      ${idx > 1 ? `<button class="btn-remove" onclick="removeUnload(${idx})">✕ Remove</button>` : ''}
+    </div>
+    <div class="note">Enter Delivery Date & time. Other times auto-calculated.</div>
+    <div class="row2">
+      <div class="field">
+        <label>Scheduled Delivery Date</label>
+        <input type="date" id="ul-deldate-${idx}" oninput="updatePreview()">
+      </div>
+      <div class="field">
+        <label>Delivery Appt Scheduled Time (HH:MM)</label>
+        <input type="text" id="ul-deltime-${idx}" placeholder="07:00" maxlength="5" oninput="updatePreview()">
+      </div>
+    </div>
+    <hr class="divider">
+    <div style="font-size:11px;color:var(--accent3);font-weight:600;margin-bottom:6px;">🏭 Unload Business Instructions</div>
+    <div class="row2">
+      <div class="field"><label>Plant Number (WS)</label><input type="text" id="ul-plant-${idx}" placeholder="e.g. 6121" oninput="updatePreview()"></div>
+      <div class="field">
+        <label>Door Number (DK) <span style="color:var(--muted);font-weight:400">→ output: <em>NNNDoor -1</em></span></label>
+        <input type="text" id="ul-door-${idx}" placeholder="e.g. 001 or 002" oninput="updatePreview()">
+      </div>
+    </div>
+    <hr class="divider">
+    <div style="font-size:11px;color:var(--accent3);font-weight:600;margin-bottom:6px;">📍 Ship-To Address (ST)</div>
+    <div class="row2">
+      <div class="field"><label>Plant/Port Name</label><input type="text" id="ul-stname-${idx}" oninput="updatePreview()"></div>
+      <div class="field"><label>Address Line 1</label><input type="text" id="ul-staddr-${idx}" oninput="updatePreview()"></div>
+    </div>
+    <div class="row3">
+      <div class="field"><label>City</label><input type="text" id="ul-stcity-${idx}" oninput="updatePreview()"></div>
+      <div class="field"><label>State</label><input type="text" id="ul-ststate-${idx}" maxlength="10" oninput="updatePreview()"></div>
+      <div class="field"><label>ZIP</label><input type="text" id="ul-stzip-${idx}" oninput="updatePreview()"></div>
+    </div>
+    <div class="row2">
+      <div class="field"><label>Country</label><input type="text" id="ul-stcountry-${idx}" value="USA" oninput="updatePreview()"></div>
+      <div class="field">
+        <label>Location ID Type</label>
+        <select id="ul-stidtype-${idx}" oninput="updatePreview()">
+          <option value="GS">GS – Warehouse</option>
+          <option value="HUB">HUB – Port</option>
+          <option value="PL">PL – Plant</option>
+        </select>
+      </div>
+    </div>
+    <div class="field"><label>Location ID Value</label><input type="text" id="ul-stidval-${idx}" placeholder="e.g. 6121" oninput="updatePreview()"></div>
+    <hr class="divider">
+    <div style="font-size:11px;color:var(--accent3);font-weight:600;margin-bottom:6px;">📋 Lading Details</div>
+    <div id="lading-st-container-${idx}"></div>
+    <button class="btn-add" onclick="addLading('st',${idx})">+ Add Line Item</button>
+  `;
+  return div;
+}
+
+function addUnload() {
+  unloadCount++;
+  const c = $('unload-container');
+  c.appendChild(createUnloadCard(unloadCount));
+  initLading('st', unloadCount);
+  updatePreview();
+}
+
+function removeUnload(idx) {
+  const el = $(`unload-${idx}`);
+  if (el) el.remove();
+  updatePreview();
+}
+
+function getUnloads() {
+  const unloads = [];
+  for (let i = 1; i <= unloadCount; i++) {
+    const el = $(`unload-${i}`);
+    if (!el) continue;
+    unloads.push({
+      idx: i,
+      deldate: val(`ul-deldate-${i}`),
+      deltime: val(`ul-deltime-${i}`),
+      plant: val(`ul-plant-${i}`),
+      door: val(`ul-door-${i}`),
+      stname: val(`ul-stname-${i}`),
+      staddr: val(`ul-staddr-${i}`),
+      stcity: val(`ul-stcity-${i}`),
+      ststate: val(`ul-ststate-${i}`),
+      stzip: val(`ul-stzip-${i}`),
+      stcountry: val(`ul-stcountry-${i}`) || 'USA',
+      stidtype: val(`ul-stidtype-${i}`),
+      stidval: val(`ul-stidval-${i}`),
+    });
+  }
+  return unloads;
+}
+
+// ─── Lading Detail Management ─────────────────────────────────────────────────
+const ladingCounts = {};
+
+function initLading(side, stopIdx) {
+  ladingCounts[`${side}-${stopIdx}`] = 0;
+  addLading(side, stopIdx);
+}
+
+function addLading(side, stopIdx) {
+  const key = `${side}-${stopIdx}`;
+  if (!ladingCounts[key]) ladingCounts[key] = 0;
+  ladingCounts[key]++;
+  const li = ladingCounts[key];
+  const containerId = `lading-${side}-container-${stopIdx}`;
+  const cardId = `lading-${side}-${stopIdx}-${li}`;
+  const div = document.createElement('div');
+  div.className = 'sub-card';
+  div.id = cardId;
+  div.style.marginBottom = '8px';
+  div.innerHTML = `
+    <div class="sub-card-header" style="font-size:10px;color:var(--muted)">
+      Line Item #${li}
+      ${li > 1 ? `<button class="btn-remove" onclick="document.getElementById('${cardId}').remove();updatePreview()">✕</button>` : ''}
+    </div>
+    <div class="lading-row">
+      <div class="field"><label>Qty</label><input type="text" id="${cardId}-qty" placeholder="10" oninput="updatePreview()"></div>
+      <div class="field"><label>Weight</label><input type="text" id="${cardId}-weight" placeholder="33.950" oninput="updatePreview()"></div>
+      <div class="field"><label>Amount</label><input type="text" id="${cardId}-amount" placeholder="0.0" oninput="updatePreview()"></div>
+    </div>
+    <div class="lading-row-2">
+      <div class="field"><label>UPC Code</label><input type="text" id="${cardId}-upc" placeholder="080432500170" oninput="updatePreview()"></div>
+      <div class="field"><label>Material Number</label><input type="text" id="${cardId}-mat" placeholder="24602" oninput="updatePreview()"></div>
+    </div>
+    <div class="field"><label>PO Number (LadingDescription)</label><input type="text" id="${cardId}-po" placeholder="1064229" oninput="updatePreview()"></div>
+  `;
+  $(containerId).appendChild(div);
+  updatePreview();
+}
+
+// ─── XML Builder ─────────────────────────────────────────────────────────────
+function getLadingXML(side, stopIdx, indent) {
+  const key = `${side}-${stopIdx}`;
+  const count = ladingCounts[key] || 0;
+  let xml = '';
+  for (let li = 1; li <= count; li++) {
+    const cardId = `lading-${side}-${stopIdx}-${li}`;
+    const el = $(cardId);
+    if (!el) continue;
+    const qty = val(`${cardId}-qty`) || '0';
+    const wt = val(`${cardId}-weight`) || '0.0';
+    const amt = val(`${cardId}-amount`) || '0.0';
+    const upc = val(`${cardId}-upc`);
+    const mat = val(`${cardId}-mat`);
+    const po = val(`${cardId}-po`);
+    xml += `${indent}<LadingDetail>\n`;
+    xml += `${indent}  <PackingFormCode>CAS</PackingFormCode>\n`;
+    xml += `${indent}  <LadingQuantity>${esc(qty)}</LadingQuantity>\n`;
+    xml += `${indent}  <WeightUnitCode>L</WeightUnitCode>\n`;
+    xml += `${indent}  <Weight>${esc(wt)}</Weight>\n`;
+    if (upc) xml += `${indent}  <ItemID>\n${indent}    <ID>${esc(upc)}</ID>\n${indent}    <IDType>UK</IDType>\n${indent}  </ItemID>\n`;
+    if (mat) xml += `${indent}  <ItemID>\n${indent}    <ID>${esc(mat)}</ID>\n${indent}    <IDType>IN</IDType>\n${indent}  </ItemID>\n`;
+    if (po) xml += `${indent}  <LadingDescription>${esc(po)}</LadingDescription>\n`;
+    xml += `${indent}  <AmountQual>Line Item Total</AmountQual>\n`;
+    xml += `${indent}  <Amount>${esc(amt)}</Amount>\n`;
+    xml += `${indent}</LadingDetail>\n`;
+  }
+  return xml;
+}
+
+function getPOs() {
+  const pos = [];
+  document.querySelectorAll('[id^="po-"]').forEach(card => {
+    const idx = card.id.replace('po-','');
+    if (!isNaN(idx)) {
+      const num = val(`po-num-${idx}`);
+      const sd = val(`po-shipdate-${idx}`);
+      const dd = val(`po-deldate-${idx}`);
+      if (num || sd || dd) pos.push({num,sd,dd});
+    }
+  });
+  return pos;
+}
+
+function getLoads() {
+  const loads = [];
+  for (let i = 1; i <= loadCount; i++) {
+    const el = $(`load-${i}`);
+    if (!el) continue;
+    loads.push({
+      idx: i,
+      pkdate: val(`load-pkdate-${i}`),
+      pktime: val(`load-pktime-${i}`),
+      sfname: val(`load-sfname-${i}`),
+      sfaddr: val(`load-sfaddr-${i}`),
+      sfcity: val(`load-sfcity-${i}`),
+      sfstate: val(`load-sfstate-${i}`),
+      sfzip: val(`load-sfzip-${i}`),
+      sfcountry: val(`load-sfcountry-${i}`) || 'USA',
+      sfidtype: val(`load-sfidtype-${i}`),
+      sfidval: val(`load-sfidval-${i}`),
+    });
+  }
+  return loads;
+}
+
+function buildXML() {
+  const sysType = radioVal('sysType');
+  const refID = val('referenceID');
+  const txPurpose = radioVal('txPurpose');
+  const shipMethod = radioVal('shipMethod');
+  const tradingPartner = val('tradingPartner') || 'RYDER';
+
+  const legType = radioVal('legType');
+  let slRef, slQual, lcVal;
+  if (legType === 'SingleLeg') { slRef='SingleLeg'; slQual='SL'; lcVal='1'; }
+  else if (legType === 'FirstLeg') { slRef='FirstLeg'; slQual='ML'; lcVal='2'; }
+  else if (legType === 'SecondLeg') { slRef='SecondLeg'; slQual='ML'; lcVal='2'; }
+  else { slRef='LastLeg'; slQual='ML'; lcVal='2'; }
+
+  const portOfEntry = val('portOfEntry') || '9999';
+  const srvLevel = val('srvLevel') || 'DTD';
+  const spotBid = radioVal('spotBid') || 'Y';
+  const distance = val('distance');
+  const container = val('container');
+  const trailerNumber = val('trailerNumber');
+  const shipDate = val('shipDate') || today();
+  const scac = val('scac');
+  const routingSeq = val('routingSeqCode');
+  const transType = val('transTypeCode');
+  const cost400 = val('cost400') || '0.0';
+  const cost405 = val('cost405') || '0.0';
+  const costSOC = val('costSOC') || '0.0';
+  const equipNum = val('equipNumber');
+  const equipType = val('equipType');
+  const equipLen = val('equipLength');
+
+  const pos = getPOs();
+  const loads = getLoads();
+
+  const open = sysType === 'S4'
+    ? `<tns:LogisticsServiceResponse xmlns:tns="http://www.southernwine.com/LogisticsServiceResponse">`
+    : `<LogisticsServiceResponse>`;
+  const close = sysType === 'S4'
+    ? `</tns:LogisticsServiceResponse>`
+    : `</LogisticsServiceResponse>`;
+
+  let xml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n`;
+  xml += `${open}\n`;
+  xml += ` <Response>\n`;
+  xml += `  <TradingPartner>${esc(tradingPartner)}</TradingPartner>\n`;
+  xml += `  <ReferenceID>${esc(refID)}</ReferenceID>\n`;
+  xml += `  <TransactionSetPurposeCode>${esc(txPurpose)}</TransactionSetPurposeCode>\n`;
+  xml += `  <ShipmentMethodofPayment>${esc(shipMethod)}</ShipmentMethodofPayment>\n`;
+  xml += `  <ServiceRequest>\n   <ServiceRequestCode>Contracted Services</ServiceRequestCode>\n  </ServiceRequest>\n`;
+
+  // MB
+  const mbRef = refID ? `${refID}-1` : '';
+  xml += `  <BusinessInstructions>\n   <ReferenceID>${esc(mbRef)}</ReferenceID>\n   <ReferenceIDQual>MB</ReferenceIDQual>\n  </BusinessInstructions>\n`;
+
+  // POs
+  pos.forEach(po => {
+    xml += `  <BusinessInstructions>\n   <ReferenceID>${esc(po.num)}</ReferenceID>\n   <ReferenceIDQual>PO</ReferenceIDQual>\n`;
+    if (po.sd) xml += `   <AdditionalProperties>\n    <Name>Current Ship Date</Name>\n    <Value>${dateToXML(po.sd)}</Value>\n   </AdditionalProperties>\n`;
+    if (po.dd) xml += `   <AdditionalProperties>\n    <Name>Current Delivery Date</Name>\n    <Value>${dateToXML(po.dd)}</Value>\n   </AdditionalProperties>\n`;
+    xml += `  </BusinessInstructions>\n`;
+  });
+
+  // Leg
+  xml += `  <BusinessInstructions>\n   <ReferenceID>${esc(slRef)}</ReferenceID>\n   <ReferenceIDQual>${esc(slQual)}</ReferenceIDQual>\n  </BusinessInstructions>\n`;
+  xml += `  <BusinessInstructions>\n   <ReferenceID>${esc(lcVal)}</ReferenceID>\n   <ReferenceIDQual>LC</ReferenceIDQual>\n  </BusinessInstructions>\n`;
+
+  // Defaults: DF, LSE
+  xml += `  <BusinessInstructions>\n   <ReferenceID>N</ReferenceID>\n   <ReferenceIDQual>DF</ReferenceIDQual>\n  </BusinessInstructions>\n`;
+  xml += `  <BusinessInstructions>\n   <ReferenceID>1</ReferenceID>\n   <ReferenceIDQual>LSE</ReferenceIDQual>\n  </BusinessInstructions>\n`;
+
+  // PE
+  xml += `  <BusinessInstructions>\n   <ReferenceID>${esc(portOfEntry)}</ReferenceID>\n   <ReferenceIDQual>PE</ReferenceIDQual>\n  </BusinessInstructions>\n`;
+
+  // Service Level
+  xml += `  <BusinessInstructions>\n   <ReferenceID>${esc(srvLevel)}</ReferenceID>\n   <ReferenceIDQual>CSRVLVL</ReferenceIDQual>\n  </BusinessInstructions>\n`;
+
+  // Spot Bid
+  xml += `  <BusinessInstructions>\n   <ReferenceID>${esc(spotBid)}</ReferenceID>\n   <ReferenceIDQual>SP</ReferenceIDQual>\n  </BusinessInstructions>\n`;
+
+  // Distance
+  if (distance) xml += `  <BusinessInstructions>\n   <ReferenceID>${esc(distance)}</ReferenceID>\n   <ReferenceIDQual>TD</ReferenceIDQual>\n  </BusinessInstructions>\n`;
+
+  // Container
+  if (container) xml += `  <BusinessInstructions>\n   <ReferenceID>${esc(container)}</ReferenceID>\n   <ReferenceIDQual>RYE</ReferenceIDQual>\n  </BusinessInstructions>\n`;
+
+  // Trailer
+  if (trailerNumber) xml += `  <BusinessInstructions>\n   <ReferenceID>${esc(trailerNumber)}</ReferenceID>\n   <ReferenceIDQual>TN</ReferenceIDQual>\n  </BusinessInstructions>\n`;
+
+  // Ship date
+  xml += `  <Date>\n   <DateQualifier>Shipped on This Date</DateQualifier>\n   <Date>${dateToXML(shipDate)}</Date>\n  </Date>\n`;
+
+  const underlyingScac = val('underlyingScac');
+
+  // Interline – primary
+  xml += `  <InterlineInformation>\n   <SCAC>${esc(scac)}</SCAC>\n   <RoutingSeqCode>${esc(routingSeq)}</RoutingSeqCode>\n   <TransTypeCode>${esc(transType)}</TransTypeCode>\n  </InterlineInformation>\n`;
+
+  // Interline – underlying SCAC (only if entered)
+  if (underlyingScac) {
+    xml += `  <InterlineInformation>\n   <SCAC>${esc(underlyingScac)}</SCAC>\n   <RoutingSeqCode>U</RoutingSeqCode>\n   <CityName>UNDERLYING SCAC</CityName>\n   <TransTypeCode>I</TransTypeCode>\n  </InterlineInformation>\n`;
+  }
+
+  // Location Description
+  xml += `  <LocationDescription>\n   <AssignedID>1</AssignedID>\n`;
+  xml += `   <LineItemSubtotal>\n    <SubTotalAmount>${esc(cost400)}</SubTotalAmount>\n    <SubTotalSAC>400</SubTotalSAC>\n   </LineItemSubtotal>\n`;
+  xml += `   <LineItemSubtotal>\n    <SubTotalAmount>${esc(cost405)}</SubTotalAmount>\n    <SubTotalSAC>405</SubTotalSAC>\n   </LineItemSubtotal>\n`;
+  xml += `   <LineItemSubtotal>\n    <SubTotalAmount>${esc(costSOC)}</SubTotalAmount>\n    <SubTotalSAC>SOC</SubTotalSAC>\n   </LineItemSubtotal>\n`;
+  xml += `  </LocationDescription>\n`;
+
+  // Equipment
+  xml += `  <EquipmentDetails>\n`;
+  if (equipNum) xml += `   <AdditionalProperties>\n    <Name>EquipmentNumber</Name>\n    <Value>${esc(equipNum)}</Value>\n   </AdditionalProperties>\n`;
+  if (equipType) xml += `   <AdditionalProperties>\n    <Name>EquipmentType</Name>\n    <Value>${esc(equipType)}</Value>\n   </AdditionalProperties>\n`;
+  if (equipLen) xml += `   <AdditionalProperties>\n    <Name>EquipmentLength</Name>\n    <Value>${esc(equipLen)}</Value>\n   </AdditionalProperties>\n`;
+  xml += `  </EquipmentDetails>\n`;
+
+  // Load Stop Offs
+  loads.forEach((load, i) => {
+    const seqNum = i + 1;
+    const pkDate = dateToXML(load.pkdate);
+    const pkTime = load.pktime || '00:00';
+    const arrTime = timeToXML(pkTime);
+    const depTime = timeToXML(addHours(pkTime, 1));
+    const accrStartTime = timeToXML(addHours(pkTime, 2));
+    const accrEndTime = timeToXML(addHours(pkTime, 3));
+    const pkApptTime = timeToXML(pkTime);
+    const sfIDPrefix = load.sfidtype || 'GS';
+    const sfIDFull = load.sfidval ? `${sfIDPrefix}_${load.sfidval}` : '';
+
+    xml += `  <StopOffDetails>\n`;
+    xml += `   <StopSequenceNumber>${seqNum}</StopSequenceNumber>\n`;
+    xml += `   <StopReasonCode>Load</StopReasonCode>\n`;
+
+    xml += `   <Date>\n    <DateQualifier>Pickup Appointment Scheduled Date</DateQualifier>\n    <Date>${pkDate}</Date>\n    <TimeQualifier>Scheduled Arrival Time</TimeQualifier>\n    <Time>${arrTime}</Time>\n   </Date>\n`;
+    xml += `   <Date>\n    <DateQualifier>Pickup Appointment Scheduled Date</DateQualifier>\n    <Date>${pkDate}</Date>\n    <TimeQualifier>Scheduled Departure Time</TimeQualifier>\n    <Time>${depTime}</Time>\n   </Date>\n`;
+    xml += `   <Date>\n    <DateQualifier>Accrual Start Date</DateQualifier>\n    <Date>${pkDate}</Date>\n    <TimeQualifier>Actual Arrival Time</TimeQualifier>\n    <Time>${accrStartTime}</Time>\n   </Date>\n`;
+    xml += `   <Date>\n    <DateQualifier>Accrual End Date</DateQualifier>\n    <Date>${pkDate}</Date>\n    <TimeQualifier>Actual Departure Time</TimeQualifier>\n    <Time>${accrEndTime}</Time>\n   </Date>\n`;
+    xml += `   <Date>\n    <DateQualifier>Scheduled Pick-up Date</DateQualifier>\n    <Date>${pkDate}</Date>\n    <TimeQualifier>Pickup Appointment Scheduled Time</TimeQualifier>\n    <Time>${pkApptTime}</Time>\n   </Date>\n`;
+
+    xml += `   <Address>\n    <AddressType>SF</AddressType>\n`;
+    xml += `    <Name>${esc(load.sfname)}</Name>\n`;
+    xml += `    <AddressLine1>${esc(load.sfaddr)}</AddressLine1>\n`;
+    xml += `    <City>${esc(load.sfcity)}</City>\n`;
+    xml += `    <State>${esc(load.sfstate)}</State>\n`;
+    xml += `    <ZIP>${esc(load.sfzip)}</ZIP>\n`;
+    xml += `    <Country>${esc(load.sfcountry)}</Country>\n`;
+    xml += `    <LocationID>\n     <ID>${esc(sfIDFull)}</ID>\n     <IDType>9</IDType>\n    </LocationID>\n`;
+    xml += `   </Address>\n`;
+
+    const ladingXML = getLadingXML('sf', load.idx, '   ');
+    if (ladingXML) {
+      xml += `   <AssignedNumbers>\n    <AssignedNumber>${seqNum}</AssignedNumber>\n`;
+      xml += ladingXML;
+      xml += `   </AssignedNumbers>\n`;
+    }
+
+    xml += `  </StopOffDetails>\n`;
+  });
+
+  // Unload Stop Offs
+  const unloads = getUnloads();
+  unloads.forEach((ul, ui) => {
+    const ulSeq = loads.length + ui + 1;
+    const ulDate = dateToXML(ul.deldate);
+    const ulTime = ul.deltime || '07:00';
+    const ulDelTimeXML = timeToXML(ulTime);
+    const ulEstDepTime = timeToXML(addHours(ulTime, 1));
+    const ulAccrArrTime = timeToXML(addHours(ulTime, 2));
+    const ulAccrDepTime = timeToXML(addHours(ulTime, 2));
+    const ulActDepTime = timeToXML(addHours(ulTime, 4));
+    const ulApptTime = timeToXML(ulTime);
+    const stIDPrefix = ul.stidtype || 'GS';
+    const stIDFull = ul.stidval ? `${stIDPrefix}_${ul.stidval}` : '';
+    // Door format: userValue + "Door -1"
+    const doorVal = ul.door ? `${ul.door}Door -1` : '';
+
+    xml += `  <StopOffDetails>\n`;
+    xml += `   <StopSequenceNumber>${ulSeq}</StopSequenceNumber>\n`;
+    xml += `   <StopReasonCode>Unload</StopReasonCode>\n`;
+
+    xml += `   <Date>\n    <DateQualifier>Delivery Appointment Scheduled Date</DateQualifier>\n    <Date>${ulDate}</Date>\n    <TimeQualifier>Scheduled Delivery Time</TimeQualifier>\n    <Time>${ulDelTimeXML}</Time>\n   </Date>\n`;
+    xml += `   <Date>\n    <DateQualifier>Delivery Appointment Scheduled Date</DateQualifier>\n    <Date>${ulDate}</Date>\n    <TimeQualifier>Estimated Departure Time</TimeQualifier>\n    <Time>${ulEstDepTime}</Time>\n   </Date>\n`;
+    xml += `   <Date>\n    <DateQualifier>Accrual Start Date</DateQualifier>\n    <Date>${ulDate}</Date>\n    <TimeQualifier>Actual Arrival Time</TimeQualifier>\n    <Time>${ulAccrArrTime}</Time>\n   </Date>\n`;
+    xml += `   <Date>\n    <DateQualifier>Accrual End Date</DateQualifier>\n    <Date>${ulDate}</Date>\n    <TimeQualifier>Actual Departure Time</TimeQualifier>\n    <Time>${ulAccrDepTime}</Time>\n   </Date>\n`;
+    xml += `   <Date>\n    <DateQualifier>Delivered on This Date</DateQualifier>\n    <Date>${ulDate}</Date>\n    <TimeQualifier>Actual Departure Time</TimeQualifier>\n    <Time>${ulActDepTime}</Time>\n   </Date>\n`;
+    xml += `   <Date>\n    <DateQualifier>Date Unloaded</DateQualifier>\n    <Date>${ulDate}</Date>\n    <TimeQualifier>Actual Departure Time</TimeQualifier>\n    <Time>${ulActDepTime}</Time>\n   </Date>\n`;
+    xml += `   <Date>\n    <DateQualifier>Scheduled Delivery Date</DateQualifier>\n    <Date>${ulDate}</Date>\n    <TimeQualifier>Delivery Appointment Scheduled Time</TimeQualifier>\n    <Time>${ulApptTime}</Time>\n   </Date>\n`;
+
+    if (ul.plant) xml += `   <BusinessInstructions>\n    <ReferenceID>${esc(ul.plant)}</ReferenceID>\n    <ReferenceIDQual>WS</ReferenceIDQual>\n   </BusinessInstructions>\n`;
+    if (doorVal) xml += `   <BusinessInstructions>\n    <ReferenceID>${esc(doorVal)}</ReferenceID>\n    <ReferenceIDQual>DK</ReferenceIDQual>\n   </BusinessInstructions>\n`;
+
+    xml += `   <Address>\n    <AddressType>ST</AddressType>\n`;
+    xml += `    <Name>${esc(ul.stname)}</Name>\n`;
+    xml += `    <AddressLine1>${esc(ul.staddr)}</AddressLine1>\n`;
+    xml += `    <City>${esc(ul.stcity)}</City>\n`;
+    xml += `    <State>${esc(ul.ststate)}</State>\n`;
+    xml += `    <ZIP>${esc(ul.stzip)}</ZIP>\n`;
+    xml += `    <Country>${esc(ul.stcountry)}</Country>\n`;
+    xml += `    <LocationID>\n     <ID>${esc(stIDFull)}</ID>\n     <IDType>9</IDType>\n    </LocationID>\n`;
+    xml += `   </Address>\n`;
+
+    const ulLadingXML = getLadingXML('st', ul.idx, '   ');
+    if (ulLadingXML) {
+      xml += `   <AssignedNumbers>\n    <AssignedNumber>${ui + 1}</AssignedNumber>\n`;
+      xml += ulLadingXML;
+      xml += `   </AssignedNumbers>\n`;
+    }
+
+    xml += `  </StopOffDetails>\n`;
+  });
+  xml += ` </Response>\n`;
+  xml += `${close}`;
+
+  return xml;
+}
+
+function updatePreview() {
+  // Update MB preview
+  const refID = val('referenceID');
+  const mbPrev = $('mbRefPreview');
+  if (mbPrev) mbPrev.value = refID ? `${refID}-1` : '';
+
+  const xml = buildXML();
+  $('xml-output').textContent = xml;
+}
+
+function copyXML() {
+  const xml = buildXML();
+  navigator.clipboard.writeText(xml).then(() => {
+    const btn = document.querySelector('.btn-copy');
+    btn.textContent = '✓ Copied!';
+    setTimeout(() => btn.textContent = '⎘ Copy', 1500);
+  });
+}
+
+function downloadXML() {
+  const xml = buildXML();
+  const refID = val('referenceID') || 'output';
+  const blob = new Blob([xml], {type:'application/xml'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `LogisticsServiceResponse_${refID}.xml`;
+  a.click();
+}
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+function init() {
+  // Set today as default ship date
+  $('shipDate').value = today();
+
+  // Build PO section
+  const poC = $('po-container');
+  poC.appendChild(createPOCard(1));
+
+  // Inject Leg Type into the PO section body
+  const legDiv = document.createElement('div');
+  legDiv.style.cssText = 'border-top:1px solid var(--border);padding-top:12px;margin-top:4px;';
+  legDiv.innerHTML = `
+    <label style="font-size:11px;color:var(--muted);font-weight:500;display:block;margin-bottom:6px;letter-spacing:0.3px;">🚛 Leg Type</label>
+    <div class="radio-group">
+      <label class="radio-label"><input type="radio" name="legType" value="SingleLeg" checked onchange="updatePreview()"> Single Leg</label>
+      <label class="radio-label"><input type="radio" name="legType" value="FirstLeg" onchange="updatePreview()"> First Leg</label>
+      <label class="radio-label"><input type="radio" name="legType" value="SecondLeg" onchange="updatePreview()"> Second Leg</label>
+      <label class="radio-label"><input type="radio" name="legType" value="LastLeg" onchange="updatePreview()"> Last Leg</label>
+    </div>
+  `;
+  poC.appendChild(legDiv);
+
+  const addPOBtn = document.createElement('button');
+  addPOBtn.className = 'btn-add';
+  addPOBtn.innerHTML = '+ Add PO';
+  addPOBtn.onclick = addPO;
+  poC.after(addPOBtn);
+
+  // Build Load section
+  const loadC = $('load-container');
+  loadC.appendChild(createLoadCard(1));
+  initLading('sf', 1);
+  const addLoadBtn = document.createElement('button');
+  addLoadBtn.className = 'btn-add';
+  addLoadBtn.innerHTML = '+ Add Load Stop';
+  addLoadBtn.onclick = addLoad;
+  loadC.after(addLoadBtn);
+
+  // Build Unload section
+  const unloadC = $('unload-container');
+  unloadC.appendChild(createUnloadCard(1));
+  initLading('st', 1);
+  const addUnloadBtn = document.createElement('button');
+  addUnloadBtn.className = 'btn-add';
+  addUnloadBtn.innerHTML = '+ Add Unload Stop';
+  addUnloadBtn.onclick = addUnload;
+  addUnloadBtn.style.marginTop = '8px';
+  unloadC.after(addUnloadBtn);
+
+  updatePreview();
+}
+
+init();
+</script>
+</body>
+</html>
